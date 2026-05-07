@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 use App\Models\products;
 use App\Models\category;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log; 
 use Inertia\Inertia;
 
 class PagesController extends Controller
@@ -68,7 +69,84 @@ class PagesController extends Controller
         ]);
     }
 
-    public function productDetailsView(products $product){
+    // public function productDetailsView(products $product){
+        
+    //     return Inertia::render('ProductDetails', [
+    //         'product' => $product,
+    //         'allproducts' => products::all(),
+    //         'categories' => category::all(),
+    //     ]);
+    // }
+
+
+
+    public function productDetailsView($manufacturer, $pn, $description)
+    {
+        // Log the incoming parameters for debugging
+        Log::info('Product Details Request:', [
+            'manufacturer' => $manufacturer,
+            'pn' => $pn,
+            'description' => $description
+        ]);
+        
+        // Decode URL parameters
+        $brandName = str_replace('-', ' ', $manufacturer);
+        $productName = str_replace('-', ' ', $description);
+        
+        Log::info('Decoded Parameters:', [
+            'brand_name' => $brandName,
+            'pn' => $pn,
+            'product_name' => $productName
+        ]);
+        
+        // First try to find by pn only (most reliable)
+        $product = products::where('pn', $pn)->first();
+        
+        if ($product) {
+            Log::info('Product found by PN:', ['id' => $product->id, 'name' => $product->product_name]);
+            
+            // If found by PN, but brand_name doesn't match, still return the product
+            // But we can log a warning
+            if ($product->brand_name !== $brandName) {
+                Log::warning('Brand name mismatch:', [
+                    'expected' => $brandName,
+                    'actual' => $product->brand_name
+                ]);
+            }
+            
+            return Inertia::render('ProductDetails', [
+                'product' => $product,
+                'allproducts' => products::all(),
+                'categories' => category::all(),
+            ]);
+        }
+        
+        // If not found by PN, try with all parameters
+        $product = products::where('pn', $pn)
+            ->where('brand_name', $brandName)
+            ->where('product_name', $productName)
+            ->first();
+        
+        if ($product) {
+            return Inertia::render('ProductDetails', [
+                'product' => $product,
+                'allproducts' => products::all(),
+                'categories' => category::all(),
+            ]);
+        }
+        
+        // Last resort: try with brand_name and product_name only
+        $product = products::where('brand_name', $brandName)
+            ->where('product_name', $productName)
+            ->first();
+        
+        if (!$product) {
+            abort(404, 'Product not found with parameters: ' . json_encode([
+                'brand_name' => $brandName,
+                'pn' => $pn,
+                'product_name' => $productName
+            ]));
+        }
         
         return Inertia::render('ProductDetails', [
             'product' => $product,
@@ -77,28 +155,18 @@ class PagesController extends Controller
         ]);
     }
 
-//     public function productDetailsView(products $product) {
-//     // Get categories with product count where brand_name matches category title
-//     $categories = category::select('categories.*')
-//         ->selectSub(function($query) {
-//             $query->from('products')
-//                   ->selectRaw('COUNT(*)')
-//                   ->whereColumn('products.brand_name', 'categories.title');
-//         }, 'products_count')
-//         ->get();
-    
-//     // Get recommended products with same brand_name as current product
-//     $recommendedProducts = products::where('brand_name', $product->brand_name)
-//         ->where('id', '!=', $product->id)
-//         ->limit(8)
-//         ->get();
-    
-//     return Inertia::render('ProductDetails', [
-//         'product' => $product,
-//         'allproducts' => $recommendedProducts,
-//         'categories' => $categories,
-//     ]);
-// }
+
+
+
+
+    public function productDetailsById(products $product)
+    {
+        return Inertia::render('ProductDetails', [
+            'product' => $product,
+            'allproducts' => products::all(),
+            'categories' => category::all(),
+        ]);
+    }
 
     public function requestQuoteForProduct(products $product){
         return Inertia::render('RequestQuoteForProduct',[

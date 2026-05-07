@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import React, { useState, useEffect } from 'react';
+import { getProductUrl } from '@/Helpers/productUrl';
 
 const ProductComponent = ({ products = [], categories = [] }) => {
     const [selectedCategory, setSelectedCategory] = useState(null);
@@ -253,7 +254,7 @@ const ProductCard = ({ product, getProductImage }) => (
                     {product.price ? `$${product.price}` : 'Contact for Price'}
                 </span>
                 <Link
-                    href={route('productDetailsView', product.id)}
+                    href={getProductUrl(product)}
                     className="bg-gray-900 text-white px-6 py-3 rounded-xl font-semibold hover:bg-[#6366F1] transform hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-xl"
                 >
                     View Details

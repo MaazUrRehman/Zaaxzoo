@@ -1,6 +1,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Link, Head, usePage } from '@inertiajs/react';
 import React, { useState, useEffect } from 'react';
+import { getProductUrl } from '@/Helpers/productUrl';
 import Footer from '@/Components/Footer';
 
 const SortedProducts = ({ category, products = [], categories = [], allproducts = [] }) => {
@@ -137,7 +138,7 @@ const SortedProducts = ({ category, products = [], categories = [], allproducts 
                                             {filteredProducts.map((product) => (
                                                 <Link
                                                     key={product.id}
-                                                    href={`/products/${product.id}`}
+                                                    href={getProductUrl(product)}
                                                     className="group bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                                                 >
                                                     <div className="aspect-square bg-gray-100 overflow-hidden">

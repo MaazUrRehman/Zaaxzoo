@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import React, { useState, useEffect, useMemo } from 'react';
 
+
 const ProductSectionLight = ({ products, categories, initialSearchQuery = '' }) => {
     // Initialize searchQuery with value from URL if present
     const [selectedCategory, setSelectedCategory] = useState(null);
@@ -261,22 +262,28 @@ const ProductSectionLight = ({ products, categories, initialSearchQuery = '' }) 
     };
 
     const getImageUrl = (imagePath) => {
-        if (!imagePath) {
+
+        if (!imagePath || typeof imagePath !== "string") {
             return 'https://via.placeholder.com/300x200/f8fafc/64748b?text=No+Image';
         }
+
         if (imagePath.startsWith('http')) {
             return imagePath;
         }
+
         if (imagePath.startsWith('assets/')) {
             return `/${imagePath}`;
         }
+
         if (!imagePath.includes('/')) {
             return `/assets/products/${imagePath}`;
         }
+
         if (imagePath.includes('\\')) {
             const normalizedPath = imagePath.replace(/\\/g, '/');
             return `/${normalizedPath}`;
         }
+
         return `/${imagePath}`;
     };
 
@@ -284,7 +291,7 @@ const ProductSectionLight = ({ products, categories, initialSearchQuery = '' }) 
         if (product.images && Array.isArray(product.images) && product.images.length > 0) {
             return getImageUrl(product.images[0]);
         }
-        return getImageUrl(product.images);
+        return getImageUrl(product.images ?? "");
     };
 
     const sortProducts = (sortType) => {
@@ -318,6 +325,29 @@ const ProductSectionLight = ({ products, categories, initialSearchQuery = '' }) 
         return pageNumbers;
     };
 
+    const getProductUrl = (product) => {
+        if (!product) return '#';
+
+        // Get manufacturer name (brand_name)
+        let manufacturer = product.brand_name?.toLowerCase().replace(/\s+/g, '-') || 'unknown';
+
+        // Get part number (pn) - don't modify the PN, keep it as is
+        let pn = product.pn || 'unknown';
+
+        // Get description (product_name) - make URL friendly
+        let description = product.product_name?.toLowerCase()
+            .replace(/[^\w\s-]/g, '') // Remove special characters
+            .replace(/\s+/g, '-') // Replace spaces with hyphens
+            .replace(/--+/g, '-') // Replace multiple hyphens with single
+            .replace(/^-+|-+$/g, ''); // Remove leading/trailing hyphens
+
+        // Encode the PN if it has special characters
+        pn = encodeURIComponent(pn);
+
+        console.log('Generated URL:', `/${manufacturer}/${pn}/${description}`);
+
+        return `/${manufacturer}/${pn}/${description}`;
+    };
     // Get current search suggestions
     const searchSuggestions = getSearchSuggestions(searchQuery);
 
@@ -350,7 +380,7 @@ const ProductSectionLight = ({ products, categories, initialSearchQuery = '' }) 
                     )}
                 </div>
 
-                
+
 
                 <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 md:gap-8">
                     {/* Sidebar - White Theme */}
@@ -364,8 +394,8 @@ const ProductSectionLight = ({ products, categories, initialSearchQuery = '' }) 
                                 <ul className="space-y-2 md:space-y-3">
                                     <li
                                         className={`flex justify-between items-center cursor-pointer transition-all p-3 md:p-4 rounded-lg md:rounded-xl ${!selectedCategory
-                                                ? 'bg-[#6366F1] text-white shadow-md md:shadow-lg transform scale-105'
-                                                : 'bg-gray-50 hover:bg-gray-100 hover:shadow-sm md:hover:shadow-md'
+                                            ? 'bg-[#6366F1] text-white shadow-md md:shadow-lg transform scale-105'
+                                            : 'bg-gray-50 hover:bg-gray-100 hover:shadow-sm md:hover:shadow-md'
                                             }`}
                                         onClick={() => handleCategoryClick('all')}
                                     >
@@ -381,8 +411,8 @@ const ProductSectionLight = ({ products, categories, initialSearchQuery = '' }) 
                                             <li
                                                 key={category.id}
                                                 className={`flex justify-between items-center cursor-pointer transition-all p-3 md:p-4 rounded-lg md:rounded-xl ${selectedCategory === category.title
-                                                        ? 'bg-[#6366F1] text-white shadow-md md:shadow-lg transform scale-105'
-                                                        : 'bg-gray-50 hover:bg-gray-100 hover:shadow-sm md:hover:shadow-md'
+                                                    ? 'bg-[#6366F1] text-white shadow-md md:shadow-lg transform scale-105'
+                                                    : 'bg-gray-50 hover:bg-gray-100 hover:shadow-sm md:hover:shadow-md'
                                                     }`}
                                                 onClick={() => handleCategoryClick(category.title)}
                                             >
@@ -411,8 +441,8 @@ const ProductSectionLight = ({ products, categories, initialSearchQuery = '' }) 
                                             key={sort.id}
                                             onClick={() => sortProducts(sort.id)}
                                             className={`w-full text-left px-3 md:px-4 py-2 md:py-3 rounded-lg transition-all text-sm md:text-base ${activeSort === sort.id
-                                                    ? 'bg-[#6366F1] text-white shadow-sm md:shadow-md'
-                                                    : 'bg-gray-50 hover:bg-gray-100 text-gray-700'
+                                                ? 'bg-[#6366F1] text-white shadow-sm md:shadow-md'
+                                                : 'bg-gray-50 hover:bg-gray-100 text-gray-700'
                                                 }`}
                                         >
                                             {sort.label}
@@ -517,13 +547,20 @@ const ProductSectionLight = ({ products, categories, initialSearchQuery = '' }) 
                                                 </h3>
 
                                                 {/* Price + Button Row */}
-                                                <div className="flex items-center justify-between">
+                                                <div className="flex items-center justify-between mb-2">
+
                                                     <div className="text-lg font-bold text-[#6366F1]">
-                                                        {product.price ? `$${product.price}` : 'Contact for Price'}
+                                                        {Number(product.price) > 0
+                                                            ? `$${product.price}`
+                                                            : 'Request for Price'}
                                                     </div>
 
-                                                     <Link
-                                                        href={route('productDetailsView', product.id)}
+                                                </div>
+                                                {/* Price + Button Row */}
+                                                <div className="flex items-right align-bottom justify-end">
+
+                                                    <Link
+                                                        href={getProductUrl(product)}
                                                         className="bg-gray-900 text-white px-4 py-2 md:px-6 md:py-3 rounded-lg md:rounded-xl font-semibold hover:bg-[#6366F1] transform hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-xl text-sm md:text-base"
                                                     >
                                                         View Details
@@ -543,8 +580,8 @@ const ProductSectionLight = ({ products, categories, initialSearchQuery = '' }) 
                                             onClick={prevPage}
                                             disabled={currentPage === 1}
                                             className={`px-3 py-2 md:px-4 md:py-3 rounded-lg md:rounded-xl font-semibold transition-all text-sm md:text-base ${currentPage === 1
-                                                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                                                    : 'bg-white text-gray-700 hover:bg-gray-100 hover:shadow-md border border-gray-200'
+                                                ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                                                : 'bg-white text-gray-700 hover:bg-gray-100 hover:shadow-md border border-gray-200'
                                                 }`}
                                             aria-label="Previous page"
                                         >
@@ -557,8 +594,8 @@ const ProductSectionLight = ({ products, categories, initialSearchQuery = '' }) 
                                                 key={number}
                                                 onClick={() => paginate(number)}
                                                 className={`px-3 py-2 md:px-4 md:py-3 rounded-lg md:rounded-xl font-semibold transition-all text-sm md:text-base ${currentPage === number
-                                                        ? 'bg-[#6366F1] text-white shadow-md md:shadow-lg transform scale-105'
-                                                        : 'bg-white text-gray-700 hover:bg-gray-100 hover:shadow-md border border-gray-200'
+                                                    ? 'bg-[#6366F1] text-white shadow-md md:shadow-lg transform scale-105'
+                                                    : 'bg-white text-gray-700 hover:bg-gray-100 hover:shadow-md border border-gray-200'
                                                     }`}
                                                 aria-label={`Page ${number}`}
                                                 aria-current={currentPage === number ? 'page' : undefined}
@@ -572,8 +609,8 @@ const ProductSectionLight = ({ products, categories, initialSearchQuery = '' }) 
                                             onClick={nextPage}
                                             disabled={currentPage === totalPages}
                                             className={`px-3 py-2 md:px-4 md:py-3 rounded-lg md:rounded-xl font-semibold transition-all text-sm md:text-base ${currentPage === totalPages
-                                                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                                                    : 'bg-white text-gray-700 hover:bg-gray-100 hover:shadow-md border border-gray-200'
+                                                ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                                                : 'bg-white text-gray-700 hover:bg-gray-100 hover:shadow-md border border-gray-200'
                                                 }`}
                                             aria-label="Next page"
                                         >

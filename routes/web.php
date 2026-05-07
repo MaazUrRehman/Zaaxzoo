@@ -43,11 +43,22 @@ Route::get('/factory-tour', [PagesController::class, 'factoryTourView'])->name('
 Route::get('/quality-control', [PagesController::class, 'qualityControlView'])->name('qualitycontrol');
 Route::get('/request-quote', [PagesController::class, 'requestQuoteView'])->name('requestquote');
 Route::get('/products-page', [PagesController::class, 'productsView'])->name('products-page');
-Route::get('/products/{product}', [PagesController::class, 'productDetailsView'])->name('productDetailsView');
+
+Route::get('/products/{product}', [PagesController::class, 'productDetailsById'])
+    ->name('productDetailsById')
+    ->whereNumber('product');
+
+Route::get('/products/category/{category}', [PagesController::class, 'sortedProducts'])->name('sortedProducts');
+
+Route::get('/{manufacturer}/{pn}/{description}', [PagesController::class, 'productDetailsView'])
+    ->name('productDetailsView')
+    ->where('manufacturer', '.*')
+    ->where('pn', '.*')
+    ->where('description', '.*');
+
 Route::get('/return-to-back', [PagesController::class, 'returnToBack'])->name('returnToBack');
 Route::get('/request-quote-for-product/{product}', [PagesController::class, 'requestQuoteForProduct'])->name('requestQuoteForProduct');
 Route::get('/policies', [PagesController::class, 'policiesView'])->name('policies');
-Route::get('/products/category/{category}', [PagesController::class, 'sortedProducts'])->name('sortedProducts');
 
 
 Route::post('/send-product-request-quote', [RequestQuoteController::class, 'sendProductRequestQuote'])->name('sendProductRequestQuote');
